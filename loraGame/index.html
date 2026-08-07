@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aprende LoRa con gallinas</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #2c3e50;
+            color: #ecf0f1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 0;
+            padding: 15px;
+            box-sizing: border-box;
+        }
+        h1 {
+            margin-bottom: 5px;
+            text-align: center;
+            font-size: 1.5em;
+        }
+        p.subtitle {
+            margin-top: 0;
+            font-size: 0.9em;
+            color: #bdc3c7;
+            text-align: center;
+            max-width: 650px;
+        }
+        #game-container {
+            display: flex;
+            flex-direction: row;
+            gap: 20px;
+            margin-top: 15px;
+            background: #34495e;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            width: 100%;
+            max-width: 850px;
+            box-sizing: border-box;
+            justify-content: center;
+        }
+        #controls {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            flex: 1;
+            min-width: 280px;
+            max-width: 350px;
+        }
+        label {
+            font-weight: bold;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            font-size: 0.9em;
+        }
+        select, button {
+            padding: 8px;
+            border-radius: 5px;
+            border: none;
+            font-size: 0.95em;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        select {
+            background-color: #ecf0f1;
+            color: #2c3e50;
+            font-weight: bold;
+        }
+        button {
+            background-color: #e74c3c;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            padding: 12px;
+            transition: background 0.3s;
+            margin-top: 5px;
+        }
+        button:hover {
+            background-color: #c0392b;
+        }
+        button:disabled {
+            background-color: #7f8c8d;
+            cursor: not-allowed;
+        }
+        #btn-bw-test {
+            background-color: #2980b9;
+            margin-top: 0;
+        }
+        #btn-bw-test:hover {
+            background-color: #1f618d;
+        }
+        #btn-bw-test:disabled {
+            background-color: #7f8c8d;
+        }
+        #canvas-container {
+            display: flex;
+            justify-content: center;
+            flex: 1;
+            max-width: 400px;
+            width: 100%;
+        }
+        canvas {
+            background-color: #7f8c8d;
+            border: 4px solid #95a5a6;
+            border-radius: 5px;
+            width: 100%;
+            height: auto;
+            aspect-ratio: 2 / 3;
+        }
+        #status-panel {
+            padding: 12px;
+            background: #2c3e50;
+            border-radius: 8px;
+            border-left: 5px solid #3498db;
+            min-height: 70px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        .stats-highlight {
+            font-size: 1.3em;
+            font-weight: bold;
+            margin-top: 5px;
+        }
+        .info-text {
+            font-size: 0.75em;
+            color: #bdc3c7;
+            margin-top: 5px;
+            line-height: 1.4;
+        }
+
+        @media (max-width: 700px) {
+            #game-container {
+                flex-direction: column;
+                align-items: center;
+                padding: 15px;
+            }
+            #controls {
+                max-width: 100%;
+            }
+            #status-panel {
+                order: 99;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <h1>🐔 ¿Por qué cruzó la gallina la carretera?</h1>
+    <h1>¡Para explicarte LoRa!</h1>
+    <p class="subtitle">Descubre con esta simplificación como: <br>-El Ancho de Banda dicta el espacio que ocupas.<br>-El Spreading Factor dicta el tiempo de exposición al ruido<br>-Y el Coding Rate ayuda a tu paquete sobrevivir al ruido.</p>
+
+    <div id="game-container">
+        <div id="controls">
+            <div id="status-panel">
+                <div id="status-message">Modifica los parámetros y pulsa "Enviar".</div>
+            </div>
+
+            <label>
+                Entorno (Nivel de Interferencia):
+                <select id="env">
+                    <option value="campo">🌳 Campo Abierto (Poco Ruido)</option>
+                    <option value="normal" selected>🏘️ Barrio Residencial (Normal)</option>
+                    <option value="ciudad">🏙️ Centro Ciudad (Ruido Alto)</option>
+                    <option value="edificio">🏢 Edificio con Contadores (Extremo)</option>
+                </select>
+            </label>
+
+            <label>
+                Bandwidth (BW) - Espacio Ocupado:
+                <select id="bw">
+                    <option value="62">62.5 kHz (Bici - 1 carril)</option>
+                    <option value="125">125 kHz (Coche - 2 carriles)</option>
+                    <option value="250" selected>250 kHz (Camión - 4 carriles)</option>
+                </select>
+            </label>
+
+            <label>
+                Spreading Factor (SF) - Velocidad:
+                <select id="sf">
+                    <option value="6">SF6 (El más rápido)</option>
+                    <option value="7" selected>SF7</option>
+                    <option value="8">SF8</option>
+                    <option value="9">SF9</option>
+                    <option value="10">SF10</option>
+                    <option value="11">SF11</option>
+                    <option value="12">SF12 (El más lento)</option>
+                </select>
+            </label>
+
+            <label>
+                Coding Rate (CR) - Redundancia:
+                <select id="cr">
+                    <option value="5">4/5 (4 gallinas / 1 extra)</option>
+                    <option value="6">4/6 (4 gallinas / 2 extra)</option>
+                    <option value="7">4/7 (4 gallinas / 3 extra)</option>
+                    <option value="8">4/8 (4 gallinas / 4 extra)</option>
+                </select>
+            </label>
+
+            <label>
+                Modo de Envío:
+                <select id="sim-mode">
+                    <option value="1">👁️ Enviar y ver 1 paquete</option>
+                    <option value="10">👁️ Enviar y ver 10 paquetes seguidos</option>
+                    <option value="100">⚡ Simular 100 paquetes (Instantáneo)</option>
+                    <option value="1000">⚡ Simular 1.000 paquetes (Instantáneo)</option>
+                </select>
+            </label>
+
+            <button id="btn-send">🚀 Iniciar Transmisión</button>
+
+            <button id="btn-bw-test">📊 Comparar los 3 BW (1.000 paquetes)</button>
+
+            <p class="info-text">
+                * Para decodificar, <b>necesitas 4 gallinas vivas</b>.<br>
+                * BW grande = Ocupas más carriles (te chocas más fácil).<br>
+                * SF alto = Eres más lento (el ruido te intercepta).<br>
+                * CR alto = Más gallinas extra (más redundancia = más tolerancia a colisiones).
+            </p>
+            <p class="info-text" style="color:#95a5a6; font-style:italic;">
+                📝 Nota técnica: en LoRa real la velocidad también depende del BW (ToA ∝ 1/BW: 62.5 kHz tarda 4× más que 250 kHz). Este simulador lo simplifica a propósito: aquí el BW solo dicta el espacio ocupado y el SF la velocidad, para aislar cada efecto pedagógicamente.
+            </p>
+        </div>
+
+        <div id="canvas-container">
+            <canvas id="roadCanvas" width="400" height="600"></canvas>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('roadCanvas');
+        const ctx = canvas.getContext('2d');
+        const btnSend = document.getElementById('btn-send');
+        const btnBWTest = document.getElementById('btn-bw-test');
+        const statusMsg = document.getElementById('status-message');
+
+        const ROAD_WIDTH = 400;
+        const ROAD_HEIGHT = 600;
+        const LANE_WIDTH = 100;
+        
+        let animationId;
+        let isPlaying = false;
+
+        let packet = null;
+        let obstacles = [];
+        let frameCount = 0;
+
+        let packetsTotal = 1;
+        let packetsCurrent = 0;
+        let packetsSuccess = 0;
+        let packetsTotalCollisions = 0;
+
+        // Entornos rebajados a 1/4 del nivel anterior
+        // interval x4 (aparecen menos), prepopulate /4 (menos bloques de inicio)
+        const ENVIRONMENTS = {
+            'campo': { interval: 150, prepopulate: 0 },
+            'normal': { interval: 90, prepopulate: 0 },
+            'ciudad': { interval: 55, prepopulate: 0 },
+            'edificio': { interval: 40, prepopulate: 1 }
+        };
+
+        const VEHICLES = {
+            250: { emoji: '🚛', lanes: 4, width: 400, height: 110, sprite: 'truck.png' },
+            125: { emoji: '🚗', lanes: 2, width: 200, height: 75, sprite: 'car.png' },
+            62:  { emoji: '🚲', lanes: 1, width: 100, height: 150 }
+        };
+
+        function getGameConfig() {
+            return {
+                bw: parseInt(document.getElementById('bw').value),
+                sf: parseInt(document.getElementById('sf').value),
+                cr: parseInt(document.getElementById('cr').value),
+                env: document.getElementById('env').value,
+                mode: parseInt(document.getElementById('sim-mode').value)
+            };
+        }
+
+        function createObstacle(isPrepopulate = false) {
+            let roll = Math.random() * 100;
+            let obsLanes;
+            if (roll < 25) {
+                obsLanes = 1;      // 25%
+            } else if (roll < 65) {
+                obsLanes = 2;      // 40%
+            } else if (roll < 90) {
+                obsLanes = 4;      // 25%
+            } else {
+                obsLanes = 3;      // 10%
+            }
+            let maxLane = 4 - obsLanes;
+            let randomLane = Math.floor(Math.random() * (maxLane + 1));
+            
+            let startY = isPrepopulate ? Math.random() * (ROAD_HEIGHT - 100) : -50;
+
+            return {
+                x: randomLane * LANE_WIDTH,
+                y: startY,
+                width: obsLanes * LANE_WIDTH,
+                height: 50,
+                speed: 2.5 + Math.random() * 2.5
+            };
+        }
+
+        function setupSimulation(config) {
+            let vData = VEHICLES[config.bw];
+            let envData = ENVIRONMENTS[config.env];
+            
+            let sfSpeedMult = 1 - ((config.sf - 7) * 0.12);
+            let speed = 6.0 * sfSpeedMult; 
+            
+            let maxLanesOffset = 4 - vData.lanes; 
+            let randomLane = Math.floor(Math.random() * (maxLanesOffset + 1));
+            
+            let currentPacket = {
+                x: randomLane * LANE_WIDTH,
+                y: ROAD_HEIGHT - vData.height,
+                width: vData.width,
+                height: vData.height,
+                speed: speed,
+                chickens: config.cr,
+                emoji: vData.emoji,
+                sprite: vData.sprite,
+                hitFlash: 0,
+                collisions: 0
+            };
+
+            let currentObstacles = [];
+            
+            for(let i = 0; i < envData.prepopulate; i++) {
+                currentObstacles.push(createObstacle(true));
+            }
+
+            return { packet: currentPacket, obstacles: currentObstacles, frame: 0, envData: envData };
+        }
+
+        function stepSimulation(simState) {
+            simState.frame++;
+            let p = simState.packet;
+            
+            p.y -= p.speed;
+
+            if (simState.frame % simState.envData.interval === 0) {
+                simState.obstacles.push(createObstacle(false));
+            }
+
+            for (let i = simState.obstacles.length - 1; i >= 0; i--) {
+                let obs = simState.obstacles[i];
+                obs.y += obs.speed;
+
+                if (p.x < obs.x + obs.width &&
+                    p.x + p.width > obs.x &&
+                    p.y < obs.y + obs.height &&
+                    p.y + p.height > obs.y) {
+                    
+                    if (!obs.hasHit) {
+                        p.chickens--;
+                        p.hitFlash = 12;
+                        obs.hasHit = true;
+                        p.collisions++;
+                        
+                        if (p.chickens <= 0) p.chickens = 0;
+                    }
+                } else if (obs.y > ROAD_HEIGHT) {
+                    simState.obstacles.splice(i, 1);
+                }
+            }
+
+            return (p.y + p.height < 0 || p.chickens === 0);
+        }
+
+        function btnAction() {
+            packetsTotal = parseInt(document.getElementById('sim-mode').value);
+            
+            if (packetsTotal > 10) {
+                // Modo simulación instantánea (matemático)
+                runBatchSimulation(packetsTotal);
+            } else {
+                // Modo visual (secuencial)
+                packetsCurrent = 0;
+                packetsSuccess = 0;
+                packetsTotalCollisions = 0;
+
+                // En móvil el canvas queda debajo del panel: baja hasta él antes de empezar
+                if (window.matchMedia('(max-width: 700px)').matches) {
+                    canvas.scrollIntoView({ behavior: 'smooth', block: 'end' });
+                    setTimeout(() => { runNextPacket(); }, 350);
+                } else {
+                    runNextPacket();
+                }
+            }
+        }
+
+        function runBatch(config, total) {
+            let successes = 0;
+            let totalCollisions = 0;
+
+            for(let i = 0; i < total; i++) {
+                let simState = setupSimulation(config);
+                let finished = false;
+
+                while(!finished) {
+                    finished = stepSimulation(simState);
+                }
+
+                totalCollisions += simState.packet.collisions;
+
+                if (simState.packet.chickens >= 4) {
+                    successes++;
+                }
+            }
+
+            return { successes: successes, totalCollisions: totalCollisions };
+        }
+
+        function runBatchSimulation(total) {
+            btnSend.disabled = true;
+            statusMsg.innerHTML = "Calculando simulación...";
+            statusMsg.style.color = "#ecf0f1";
+            
+            // Pausa mínima para que la UI renderice el mensaje de "Calculando"
+            setTimeout(() => {
+                const config = getGameConfig();
+                const res = runBatch(config, total);
+
+                let successRate = ((res.successes / total) * 100).toFixed(1);
+                let avgCollisions = (res.totalCollisions / total).toFixed(1);
+                let color = successRate >= 80 ? "#2ecc71" : (successRate >= 40 ? "#f1c40f" : "#e74c3c");
+                
+                statusMsg.innerHTML = `📊 <b>Resultados (${total} paquetes)</b><br>
+                                       <div class="stats-highlight" style="color: ${color}">${successRate}% Éxito</div>
+                                       <span style="font-size:0.85em">${res.successes} entregados / ${total - res.successes} perdidos</span><br>
+                                       <span style="font-size:0.85em">💥 Colisiones totales: ${res.totalCollisions} (promedio ${avgCollisions}/paquete)</span>`;
+                
+                btnSend.disabled = false;
+            }, 50);
+        }
+
+        function runBWComparison() {
+            btnSend.disabled = true;
+            btnBWTest.disabled = true;
+            statusMsg.innerHTML = "Calculando comparativa de BW...";
+            statusMsg.style.color = "#ecf0f1";
+
+            setTimeout(() => {
+                const baseConfig = getGameConfig();
+                const total = 1000;
+                const bwOrder = [250, 125, 62];
+                const bwLabels = { 250: '🚛 250 kHz', 125: '🚗 125 kHz', 62: '🚲 62.5 kHz' };
+                const envLabels = { campo: '🌳 Campo', normal: '🏘️ Barrio', ciudad: '🏙️ Ciudad', edificio: '🏢 Edificio' };
+
+                let rows = `<div style="display:flex; justify-content:space-between; align-items:center; padding:4px 10px; margin-bottom:4px; font-size:0.75em; color:#bdc3c7; text-transform:uppercase; letter-spacing:0.5px;">
+                                <span>BW</span>
+                                <span>Colisiones</span>
+                                <span>Éxito</span>
+                            </div>`;
+                for (let bw of bwOrder) {
+                    let config = { ...baseConfig, bw: bw };
+                    let res = runBatch(config, total);
+                    let successRate = ((res.successes / total) * 100).toFixed(1);
+                    let avgCollisions = (res.totalCollisions / total).toFixed(1);
+                    let color = successRate >= 80 ? "#2ecc71" : (successRate >= 40 ? "#f1c40f" : "#e74c3c");
+                    let isCurrent = (bw === baseConfig.bw) ? ' border:2px solid #3498db;' : ' border:2px solid transparent;';
+                    rows += `<div style="display:flex; justify-content:space-between; align-items:center; padding:6px 10px; border-radius:5px; background:#2c3e50; margin-bottom:4px;${isCurrent}">
+                                <span style="font-weight:bold; font-size:0.9em;">${bwLabels[bw]}</span>
+                                <span style="font-size:0.85em;">💥 ${avgCollisions}/paq</span>
+                                <span style="font-weight:bold; color:${color}; font-size:1.1em;">${successRate}%</span>
+                            </div>`;
+                }
+
+                statusMsg.innerHTML = `📊 <b>Comparativa de BW <br>(${total} paquetes c/u)</b><br><br>${rows}
+                                       <span style="font-size:0.7em; color:#bdc3c7;">Entorno: ${envLabels[baseConfig.env] || baseConfig.env} · SF${baseConfig.sf} · CR ${baseConfig.cr}/4</span>`;
+
+                btnSend.disabled = false;
+                btnBWTest.disabled = false;
+            }, 50);
+        }
+
+        function dashTable() {
+            return `<table style="width:100%; border-collapse:collapse; font-size:0.85em; margin-top:8px;">
+                        <tbody>
+                            <tr style="border-bottom:2px solid #95a5a6;">
+                                <td style="padding:3px 4px; color:#bdc3c7;">📦 Paquete</td>
+                                <td style="padding:3px 4px; text-align:right; font-weight:bold;">${packetsCurrent} / ${packetsTotal}</td>
+                            </tr>
+                            <tr style="border-bottom:1px solid #3d566e;">
+                                <td style="padding:3px 4px; color:#bdc3c7;">💥 Colisiones totales</td>
+                                <td style="padding:3px 4px; text-align:right; font-weight:bold;">${packetsTotalCollisions}</td>
+                            </tr>
+                            <tr style="border-bottom:1px solid #3d566e;">
+                                <td style="padding:3px 4px; color:#bdc3c7;">✅ Entregados</td>
+                                <td style="padding:3px 4px; text-align:right; font-weight:bold; color:#2ecc71;">${packetsSuccess}</td>
+                            </tr>
+                            <tr>
+                                <td style="padding:3px 4px; color:#bdc3c7;">❌ Perdidos</td>
+                                <td style="padding:3px 4px; text-align:right; font-weight:bold; color:#e74c3c;">${packetsCurrent - packetsSuccess}</td>
+                            </tr>
+                        </tbody>
+                    </table>`;
+        }
+
+        function renderDash(progressText) {
+            statusMsg.style.color = "#ecf0f1";
+            statusMsg.innerHTML = `${progressText}${dashTable()}`;
+        }
+
+        function runNextPacket() {
+            if (packetsCurrent >= packetsTotal) {
+                btnSend.disabled = false;
+                let avgCol = (packetsTotalCollisions / packetsTotal).toFixed(1);
+                statusMsg.innerHTML = `🏁 <b>Simulación Completada</b><br>
+                <span style="font-size:1.1em; color:#3498db">Éxito total: ${packetsSuccess} / ${packetsTotal} paquetes.</span><br>
+                <span style="font-size:0.85em">💥 Colisiones totales: ${packetsTotalCollisions} (promedio ${avgCol}/paquete)</span>${dashTable()}`;
+                return;
+            }
+            
+            packetsCurrent++;
+            const config = getGameConfig();
+            const state = setupSimulation(config);
+            packet = state.packet;
+            obstacles = state.obstacles;
+            frameCount = state.frame;
+            window.currentEnvData = state.envData;
+
+            isPlaying = true;
+            btnSend.disabled = true;
+            
+            renderDash(`📡 <b>Paquete ${packetsCurrent} de ${packetsTotal}</b>`);
+
+            if (animationId) cancelAnimationFrame(animationId);
+            loop();
+        }
+
+        /* --- FUNCIONES DE DIBUJO --- */
+
+        function drawRoad() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            ctx.strokeStyle = '#ecf0f1';
+            ctx.lineWidth = 4;
+            ctx.setLineDash([20, 20]);
+            
+            for (let i = 1; i < 4; i++) {
+                ctx.beginPath();
+                let lineOffset = -(frameCount * 2) % 40; 
+                ctx.moveTo(i * LANE_WIDTH, lineOffset);
+                ctx.lineTo(i * LANE_WIDTH, canvas.height);
+                ctx.stroke();
+            }
+            ctx.setLineDash([]);
+
+            ctx.font = 'bold 18px Arial';
+            ctx.fillStyle = '#ecf0f1';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            for (let i = 0; i < 4; i++) {
+                ctx.fillText(i + 1, (i * LANE_WIDTH) + (LANE_WIDTH / 2), 20);
+            }
+        }
+
+        const spriteCache = {};
+
+        function loadSprite(src) {
+            if (!src) return null;
+            if (!spriteCache[src]) {
+                const img = new Image();
+                img.src = src;
+                spriteCache[src] = img;
+            }
+            return spriteCache[src];
+        }
+
+        function drawPacket() {
+            if (!packet) return;
+
+            const sprite = loadSprite(packet.sprite);
+            const spriteReady = sprite && sprite.complete && sprite.naturalWidth > 0;
+
+            let centerX = packet.x + (packet.width / 2);
+            let centerY = packet.y + (packet.height / 2);
+
+            if (spriteReady) {
+                ctx.drawImage(sprite, packet.x, packet.y, packet.width, packet.height);
+            } else {
+                ctx.fillStyle = 'rgba(52, 152, 219, 0.6)';
+                ctx.fillRect(packet.x + 2, packet.y, packet.width - 4, packet.height);
+
+                ctx.font = '30px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(packet.emoji, centerX, packet.y + 24);
+            }
+
+            if (packet.hitFlash > 0) {
+                ctx.fillStyle = 'rgba(231, 76, 60, 0.5)';
+                ctx.fillRect(packet.x, packet.y, packet.width, packet.height);
+                packet.hitFlash--;
+            }
+
+            drawChickens(packet, centerX, centerY);
+        }
+
+        function drawChickens(p, centerX, centerY) {
+            const count = p.chickens;
+            if (count <= 0) return;
+
+            const maxSize = 28;
+            const padX = 8;
+            const padY = 6;
+            const areaW = p.width - padX;
+            const areaH = p.height - padY * 2;
+
+            let size = maxSize;
+            while (size > 4) {
+                const cols = Math.max(1, Math.floor(areaW / size));
+                const rows = Math.ceil(count / cols);
+                if (rows * size <= areaH) break;
+                size--;
+            }
+            const cols = Math.max(1, Math.floor(areaW / size));
+            const rows = Math.ceil(count / cols);
+            const gridH = rows * size;
+            const startY = p.y + p.height - padY - gridH;
+
+            ctx.font = `${size}px Arial`;
+            ctx.fillStyle = '#f1c40f';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+
+            for (let i = 0; i < count; i++) {
+                const row = Math.floor(i / cols);
+                const col = i % cols;
+                const rowCount = Math.min(cols, count - row * cols);
+                const rowWidth = rowCount * size;
+                const x = centerX - (rowWidth / 2) + col * size + size / 2;
+                const y = startY + row * size + size / 2;
+                ctx.fillText('🐔', x, y);
+            }
+        }
+
+        function drawObstacles() {
+            ctx.font = '30px Arial';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+
+            for (let obs of obstacles) {
+                ctx.fillStyle = 'rgba(44, 62, 80, 0.9)';
+                ctx.fillRect(obs.x + 2, obs.y, obs.width - 4, obs.height);
+                
+                let lanes = obs.width / LANE_WIDTH;
+                for(let i=0; i<lanes; i++) {
+                    ctx.fillText('🧱', obs.x + (LANE_WIDTH/2) + (i*LANE_WIDTH), obs.y + obs.height/2);
+                }
+            }
+        }
+
+        function loop() {
+            if (!isPlaying) return;
+            
+            let state = { packet: packet, obstacles: obstacles, frame: frameCount, envData: window.currentEnvData };
+            let finished = stepSimulation(state);
+            
+            packet = state.packet;
+            obstacles = state.obstacles;
+            frameCount = state.frame;
+
+            drawRoad();
+            drawObstacles();
+            drawPacket();
+
+            if (finished) {
+                isPlaying = false;
+                
+                let success = (packet.chickens >= 4);
+                if (success) packetsSuccess++;
+                packetsTotalCollisions += packet.collisions;
+                
+                renderDash(packet.chickens >= 4 ? `✅ <b>¡Entregado!</b> (Paquete ${packetsCurrent})` : `❌ <b>¡Perdido!</b> (Paquete ${packetsCurrent})`);
+
+                runNextPacket();
+            } else {
+                animationId = requestAnimationFrame(loop);
+            }
+        }
+
+        btnSend.addEventListener('click', btnAction);
+        btnBWTest.addEventListener('click', runBWComparison);
+
+        for (let bw in VEHICLES) {
+            loadSprite(VEHICLES[bw].sprite);
+        }
+        drawRoad(); 
+    </script>
+</body>
+</html>
