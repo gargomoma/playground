@@ -48,6 +48,7 @@
     background: var(--bg-gradient);
     color: var(--text-color);
     min-height: 100vh;
+    min-height: 100dvh;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -300,6 +301,7 @@
     transform: translateX(-50%);
     border-left: 12px solid transparent;
     border-right: 12px solid transparent;
+    border-bottom: 20px solid var(--arrow-color, var(--accent));
   }
   
   /* Display de grados en el centro - FUERA del compass para que no rote */
@@ -524,6 +526,86 @@
     border: none; border-radius: 10px; color: #fff; font-weight: 600; cursor: pointer;
     transition: background 0.3s;
   }
+
+  .ar-toggle {
+    padding: 8px 14px;
+    border: none;
+    border-radius: 20px;
+    background: var(--card-bg);
+    color: var(--text-color);
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    backdrop-filter: blur(10px);
+    transition: all 0.3s;
+    border: 1px solid var(--compass-border);
+  }
+  .ar-toggle:hover { background: rgba(255,255,255,0.15); }
+  .ar-toggle.active {
+    background: var(--accent);
+    color: var(--btn-text);
+    border-color: var(--accent);
+  }
+
+  body.night-mode #arExitBtn { background: rgba(139, 0, 0, 0.85); }
+  body.night-mode #arExitBtn:hover { background: rgba(139, 0, 0, 1); }
+
+  #arView {
+    position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+    height: 100dvh;
+    z-index: 1000; display: none; flex-direction: column;
+    align-items: center; justify-content: center;
+  }
+  #arVideo {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover;
+  }
+  #arCanvas {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1001;
+  }
+  #arHeading {
+    position: fixed; top: 50px; left: 50%; transform: translateX(-50%);
+    font-size: 2rem; font-weight: 700; color: #fff;
+    text-shadow: 0 0 15px rgba(245,166,35,0.8), 0 2px 8px rgba(0,0,0,0.7);
+    z-index: 1003; font-family: 'Courier New', monospace; letter-spacing: -1px;
+    background: rgba(0,0,0,0.35); padding: 6px 16px; border-radius: 10px;
+    backdrop-filter: blur(6px); pointer-events: none;
+  }
+  #arLoading {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    z-index: 1005; color: #fff; font-size: 1.1rem;
+    background: rgba(0,0,0,0.5); padding: 16px 24px; border-radius: 10px;
+    backdrop-filter: blur(8px);
+  }
+  #arExitBtn {
+    position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%);
+    z-index: 1010; padding: 14px 28px; border: none; border-radius: 12px;
+    background: rgba(255, 107, 107, 0.85); color: #fff; font-size: 1rem;
+    font-weight: 600; backdrop-filter: blur(8px); cursor: pointer; min-height: 48px;
+  }
+  #arExitBtn:hover { background: rgba(255, 107, 107, 1); }
+
+  .test-toggles label {
+    display: flex; align-items: center; gap: 8px;
+    cursor: pointer; font-size: 0.85rem; padding: 4px 0;
+  }
+  .test-toggles input[type="checkbox"] {
+    accent-color: var(--accent); width: 16px; height: 16px; cursor: pointer;
+  }
+  .log-buttons { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+  .log-buttons button {
+    padding: 8px 10px; font-size: 0.8rem; border-radius: 8px;
+    background: var(--card-bg); color: var(--text-color);
+    border: 1px solid var(--compass-border); cursor: pointer;
+  }
+  .log-buttons button:hover { background: var(--accent); color: var(--btn-text); }
+  #logView {
+    background: rgba(0,0,0,0.55); color: #d3f9d8;
+    border: 1px solid var(--compass-border); border-radius: 8px;
+    padding: 8px; max-height: 260px; overflow-y: auto;
+    white-space: pre-wrap; word-break: break-word;
+    font-family: monospace; font-size: 0.7rem; line-height: 1.5;
+  }
+  #logCount { opacity: 0.7; font-size: 0.75rem; }
 </style>
 </head>
 <body>
@@ -535,6 +617,7 @@
       <div class="switch" id="modeToggle"></div>
       <label for="modeToggle">🌙</label>
     </div>
+    <button class="ar-toggle" id="arToggle">📷 AR</button>
   </div>
 
   <div class="warn" id="warn"></div>
@@ -561,6 +644,14 @@
     </div>
     <!-- Display de grados FUERA del compass para que permanezca estático -->
     <div class="heading-display" id="headingDisplay">--°</div>
+  </div>
+
+  <div id="arView" style="display:none;">
+    <video id="arVideo" autoplay playsinline muted></video>
+    <canvas id="arCanvas"></canvas>
+    <div id="arHeading">--°</div>
+    <div id="arLoading">Iniciando cámara...</div>
+    <button id="arExitBtn">✕ Salir de AR</button>
   </div>
 
   <div class="settings-panel" id="settingsPanel">
@@ -598,6 +689,27 @@
               </label>
             </div>
             <div id="debugContent">Iniciando...</div>
+            <div class="log-buttons">
+              <button id="logCopy" type="button">📋 Copiar</button>
+              <button id="logShare" type="button">📤 Compartir</button>
+              <button id="logDownload" type="button">💾 Descargar .txt</button>
+              <button id="logClear" type="button">🧹 Limpiar</button>
+            </div>
+            <div id="logCount">0 líneas</div>
+            <pre id="logView">(log vacío)</pre>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <div class="settings-section-title">Pruebas de orientación (AR vertical)</div>
+          <div class="test-toggles">
+            <label><input type="checkbox" id="tInvert" /><span>Invertir alpha (360−alpha)</span></label>
+            <label><input type="checkbox" id="tScreen" /><span>Compensar rotación de pantalla</span></label>
+            <label><input type="checkbox" id="tCamAxis" /><span>AR usa eje cámara (beta/gamma)</span></label>
+            <label><input type="checkbox" id="tFallback" /><span>Fallback a relativo si absoluto envejece &gt;1.5s</span></label>
+            <label><input type="checkbox" id="tFusion" /><span>Fusión con giroscopio (DeviceMotion)</span></label>
+            <label><input type="checkbox" id="tDecl" /><span>Aplicar declinación magnética (aprox.)</span></label>
+            <label><input type="checkbox" id="tVerbose" /><span>Log ORIENT detallado (todo evento)</span></label>
           </div>
         </div>
         
@@ -626,24 +738,277 @@ const settingsPanel = $("settingsPanel");
 const settingsToggle = $("settingsToggle");
 
 let userLat = null, userLon = null;
-let destinations = JSON.parse(localStorage.getItem('destinations')) || [];
+// Robust load: corrupted/legacy localStorage must never break startup.
+function loadDestinations() {
+  try {
+    const raw = JSON.parse(localStorage.getItem('destinations'));
+    if (!Array.isArray(raw)) return [];
+    return raw
+      .filter(d => d && typeof d.name === 'string' && d.lat != null && d.lon != null && Number.isFinite(+d.lat) && Number.isFinite(+d.lon))
+      .slice(0, 3)
+      .map(d => ({
+        name: d.name,
+        lat: +d.lat,
+        lon: +d.lon,
+        color: typeof d.color === 'string' ? d.color : null
+      }));
+  } catch (e) {
+    return [];
+  }
+}
+let destinations = loadDestinations();
 let rawHeading = null;
 let smoothHeading = null;
 let hasCompass = false;
 let renderHeading = 0;
 let calibrationOffset = parseFloat(localStorage.getItem('calibrationOffset')) || 0;
+// v2 calibration is referenced to TRUE north (declination is subtracted).
+let calibrationMigrated = localStorage.getItem('calibrationVersion') === '2';
 let magneticDeclination = 0;
 const alpha = 0.02;
 const ALIGNMENT_THRESHOLD = 5;
 let hapticEnabled = localStorage.getItem('hapticEnabled') !== 'false';
-let destinationAligned = [];
+let destinationAligned = destinations.map(() => false);
+
+// --- Text logger (verbose, human-readable .txt — no CSV) ---
+const MAXLOG = 5000;
+const textLog = [];
+let logDirty = false;
+let lastLogFlush = 0;
+function tstamp() {
+  const d = new Date();
+  const p = (n, l=2) => String(n).padStart(l, '0');
+  return `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}.${p(d.getMilliseconds(),3)}`;
+}
+function tlog(cat, msg) {
+  try {
+    textLog.push(`[${tstamp()}] ${cat} ${msg}`);
+    if (textLog.length > MAXLOG) textLog.splice(0, textLog.length - MAXLOG);
+    logDirty = true;
+  } catch(e) {}
+}
+function flushLogView(force) {
+  const now = Date.now();
+  if (!logDirty && !force) return;
+  if (!force && now - lastLogFlush < 500) return; // max 2Hz DOM update
+  lastLogFlush = now;
+  logDirty = false;
+  const el = $("logView");
+  if (!el) return;
+  // Keep the user's scroll position unless they are already at the bottom.
+  const atBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 24;
+  el.textContent = textLog.length ? textLog.slice(-400).join("\n") : "(log vacío)";
+  if (atBottom || force) el.scrollTop = el.scrollHeight;
+  const c = $("logCount");
+  if (c) c.textContent = `${textLog.length} líneas${textLog.length >= MAXLOG ? ' (tope, rotando)' : ''}`;
+}
+function logFileName() {
+  const d = new Date();
+  const p = n => String(n).padStart(2, '0');
+  return `compass-log-${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.txt`;
+}
+function downloadLog() {
+  try {
+    const blob = new Blob([textLog.join("\n") + "\n"], { type: "text/plain;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = logFileName();
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+    tlog("UI", "log descargar -> " + a.download + ` (${textLog.length} lineas)`);
+  } catch(e) { tlog("ERROR", "log descargar fallo: " + e.message); }
+}
+function copyLog() {
+  const txt = textLog.join("\n");
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(
+      () => tlog("UI", `log copiar OK (${textLog.length} lineas)`),
+      (e) => tlog("ERROR", "log copiar fallo: " + (e && e.message || e)));
+  } else {
+    const ta = document.createElement("textarea");
+    ta.value = txt;
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); tlog("UI", "log copiar OK (fallback)"); }
+    catch(e) { tlog("ERROR", "log copiar fallo: " + e.message); }
+    ta.remove();
+  }
+}
+async function shareLog() {
+  const txt = textLog.join("\n");
+  const file = (() => {
+    try { return new File([txt], logFileName(), { type: "text/plain" }); } catch(e) { return null; }
+  })();
+  if (navigator.share) {
+    try {
+      if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: "Compass log" });
+      } else {
+        await navigator.share({ title: "Compass log", text: txt.slice(-8000) });
+      }
+      tlog("UI", "log compartir OK");
+    } catch(e) {
+      if (e && e.name !== "AbortError") tlog("ERROR", "log compartir fallo: " + e.message);
+      else tlog("UI", "log compartir cancelado");
+    }
+  } else {
+    tlog("UI", "log compartir no soportado -> copiando");
+    copyLog();
+  }
+}
+
+// --- Test toggles for AR-vertical experiments (persisted) ---
+const TDEFAULTS = { invert: true, screen: true, camAxis: false, fallback: true, fusion: false, decl: true, verbose: true };
+let T = { ...TDEFAULTS };
+try { Object.assign(T, JSON.parse(localStorage.getItem('testToggles') || '{}')); } catch(e) {}
+function saveToggles() { try { localStorage.setItem('testToggles', JSON.stringify(T)); } catch(e) {} }
+function syncToggleUI() {
+  const m = { tInvert:'invert', tScreen:'screen', tCamAxis:'camAxis', tFallback:'fallback', tFusion:'fusion', tDecl:'decl', tVerbose:'verbose' };
+  for (const id in m) { const el = $(id); if (el) el.checked = !!T[m[id]]; }
+}
+function bindToggles() {
+  const m = { tInvert:'invert', tScreen:'screen', tCamAxis:'camAxis', tFallback:'fallback', tFusion:'fusion', tDecl:'decl', tVerbose:'verbose' };
+  for (const id in m) {
+    const el = $(id);
+    if (!el) continue;
+    el.onchange = () => {
+      T[m[id]] = el.checked;
+      saveToggles();
+      tlog("UI", `toggle ${m[id]} -> ${el.checked ? 'ON' : 'OFF'}`);
+      renderDiag();
+    };
+  }
+  const lc = $("logCopy"); if (lc) lc.onclick = () => { tlog("UI", "boton copiar log"); copyLog(); };
+  const ls = $("logShare"); if (ls) ls.onclick = () => { tlog("UI", "boton compartir log"); shareLog(); };
+  const ld = $("logDownload"); if (ld) ld.onclick = () => { tlog("UI", "boton descargar log"); downloadLog(); };
+  const lx = $("logClear"); if (lx) lx.onclick = () => { textLog.length = 0; tlog("UI", "log limpiado"); flushLogView(true); };
+}
+
+// Sensor-event stats (rate / staleness detection)
+const evtStats = { absCount: 0, relCount: 0, lastAbsT: 0, lastRelT: 0, lastOrientLogT: 0, lastFusionLogT: 0 };
+let fusionHeading = null, lastFusionT = 0;
+let lastTrueHeading = null, lastJumpLogT = 0;
+let prevUsingAbsolute = null;
 
 const DESTINATION_COLORS = ['#ff6b6b', '#4ecdc4', '#ffe66d'];
+// Legacy entries may lack a color (or hold a tampered one): normalize to palette.
+destinations.forEach((d, i) => {
+  if (!DESTINATION_COLORS.includes(d.color)) d.color = DESTINATION_COLORS[i % DESTINATION_COLORS.length];
+});
 const VIBRATION_PATTERNS = [
   [100],
   [100, 50, 100],
   [100, 50, 100, 50, 100]
 ];
+
+// --- AR Mode ---
+const arVideo = $("arVideo");
+const arCanvas = $("arCanvas");
+const arView = $("arView");
+const arToggle = $("arToggle");
+const arExitBtn = $("arExitBtn");
+const arHeading = $("arHeading");
+const arLoading = $("arLoading");
+let arMode = false;
+let arStream = null;
+let arCtx = null;
+let deviceBeta = 45;
+
+async function startCamera() {
+  tlog("UI", "camara start solicitada");
+  try {
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: "environment" } }, audio: false
+      });
+      tlog("STATE", "camara OK (environment)");
+    } catch (e) {
+      tlog("ERROR", "camara environment fallo: " + e.message + " -> reintento video:true");
+      stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      tlog("STATE", "camara OK (fallback video:true)");
+    }
+    // User may have exited AR while the permission prompt was open.
+    if (!arMode) {
+      stream.getTracks().forEach(t => t.stop());
+      tlog("STATE", "camara obtenida tras salir de AR -> detenida");
+      return;
+    }
+    arStream = stream;
+    arVideo.srcObject = stream;
+    arLoading.style.display = 'none';
+    tlog("STATE", "camara streaming arMode=" + arMode);
+  } catch (e) {
+    tlog("ERROR", "camara imposible: " + e.message);
+    showWarn("❌ No se pudo acceder a la cámara: " + e.message);
+    exitAR();
+  }
+}
+
+function stopCamera() {
+  if (arStream) {
+    arStream.getTracks().forEach(t => t.stop());
+    arStream = null;
+    tlog("STATE", "camara tracks detenidos");
+  }
+  arVideo.srcObject = null;
+}
+
+function setupARCanvas() {
+  const dpr = window.devicePixelRatio || 1;
+  const rect = arCanvas.getBoundingClientRect();
+  arCanvas.width = rect.width * dpr;
+  arCanvas.height = rect.height * dpr;
+  const ctx = arCanvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+  return ctx;
+}
+
+function enterAR() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    tlog("ERROR", "enterAR sin getUserMedia");
+    showWarn("❌ Cámara no disponible en este dispositivo."); return;
+  }
+  tlog("UI", "arToggle -> enterAR()");
+  arMode = true;
+  arView.style.display = 'flex';
+  arCtx = setupARCanvas();
+  document.querySelector('.compass-container').style.display = 'none';
+  info.style.display = 'none';
+  settingsPanel.style.display = 'none';
+  destinationsList.style.display = 'none';
+  document.querySelector('.search').style.display = 'none';
+  arLoading.style.display = 'block';
+  arExitBtn.style.display = 'block';
+  arToggle.classList.add('active');
+  let orientInfo = "n/a";
+  try {
+    orientInfo = (screen.orientation && (screen.orientation.type + "/" + screen.orientation.angle)) || orientInfo;
+    screen.orientation.lock('portrait').catch((e) => { tlog("ERROR", "orientation lock fallo: " + (e && e.message || e)); });
+  } catch(e) { tlog("ERROR", "orientation lock excepcion: " + e.message); }
+  tlog("STATE", `arMode=true screen=${orientInfo} beta=${deviceBeta}`);
+  startCamera();
+}
+
+function exitAR() {
+  tlog("UI", "salir AR -> exitAR()");
+  arMode = false;
+  stopCamera();
+  arView.style.display = 'none';
+  document.querySelector('.compass-container').style.display = '';
+  destinationsList.style.display = '';
+  settingsPanel.style.display = '';
+  document.querySelector('.search').style.display = '';
+  arExitBtn.style.display = 'none';
+  arToggle.classList.remove('active');
+  try { screen.orientation.unlock(); } catch(e) {}
+  updateInfo();
+}
+
+arToggle.onclick = () => { if (!arMode) enterAR(); else exitAR(); };
+arExitBtn.onclick = exitAR;
+window.addEventListener('resize', () => { if (arMode) arCtx = setupARCanvas(); });
 
 const nightMode = localStorage.getItem('nightMode') === 'true';
 if (nightMode) {
@@ -658,18 +1023,21 @@ if (hapticEnabled) {
 modeToggle.onclick = () => {
   document.body.classList.toggle('night-mode');
   modeToggle.classList.toggle('active');
-  localStorage.setItem('nightMode', document.body.classList.contains('night-mode'));
+  const nm = document.body.classList.contains('night-mode');
+  localStorage.setItem('nightMode', nm);
+  tlog("UI", `night-mode -> ${nm ? 'ON' : 'OFF'}`);
 };
 
 settingsToggle.onclick = () => {
   settingsPanel.classList.toggle('open');
+  tlog("UI", `opciones -> ${settingsPanel.classList.contains('open') ? 'abierto' : 'cerrado'}`);
 };
 
 hapticToggle.onclick = () => {
   hapticEnabled = !hapticEnabled;
   hapticSwitch.classList.toggle('active');
   localStorage.setItem('hapticEnabled', hapticEnabled);
-  
+  tlog("UI", `haptico -> ${hapticEnabled ? 'ON' : 'OFF'}`);
   if (hapticEnabled && navigator.vibrate) {
     navigator.vibrate(50);
   }
@@ -677,7 +1045,10 @@ hapticToggle.onclick = () => {
 
 debugToggle.onclick = () => {
   debug.classList.toggle('open');
-  debugToggle.textContent = debug.classList.contains('open') ? '🔧 Ocultar diagnóstico' : '🔧 Mostrar diagnóstico';
+  const open = debug.classList.contains('open');
+  debugToggle.textContent = open ? '🔧 Ocultar diagnóstico' : '🔧 Mostrar diagnóstico';
+  tlog("UI", `diagnostico -> ${open ? 'visible' : 'oculto'}`);
+  if (open) flushLogView(true);
 };
 
 const showCoordsPref = localStorage.getItem('showCoords') === 'true';
@@ -687,32 +1058,238 @@ if (showCoordsPref) {
 
 showCoords.onchange = () => {
   localStorage.setItem('showCoords', showCoords.checked);
+  tlog("UI", `mostrar-ubicacion -> ${showCoords.checked ? 'ON' : 'OFF'}`);
   renderDiag();
 };
 
 calibrateBtn.onclick = () => {
   if (smoothHeading === null) {
+    tlog("ERROR", "calibrar sin brujula activa");
     showWarn("❌ La brújula no está activa. Actívala primero.");
     return;
   }
-  calibrationOffset = (360 - smoothHeading) % 360;
+  const prev = calibrationOffset;
+  // Zero the *true* heading: the user points the device at true north.
+  const decl = T.decl ? magneticDeclination : 0;
+  calibrationOffset = ((360 - smoothHeading - decl) % 360 + 360) % 360;
   localStorage.setItem('calibrationOffset', calibrationOffset);
+  localStorage.setItem('calibrationVersion', '2');
+  calibrationMigrated = true;
+  tlog("CALIB", `offset ${prev.toFixed(1)} -> ${calibrationOffset.toFixed(1)} (smooth=${smoothHeading.toFixed(1)} decl=${decl.toFixed(1)})`);
   showWarn("✅ Brújula calibrada. Offset: " + calibrationOffset.toFixed(1) + "°");
+  renderDiag();
   setTimeout(() => { warn.style.display = "none"; }, 3000);
 };
 
 resetBtn.onclick = () => {
   if (calibrationOffset === 0) {
+    tlog("UI", "borrar calibracion sin offset");
     showWarn("ℹ️ No hay calibración que borrar.");
     setTimeout(() => { warn.style.display = "none"; }, 2000);
     return;
   }
+  tlog("CALIB", `offset ${calibrationOffset.toFixed(1)} -> 0.0 (borrado)`);
   calibrationOffset = 0;
   localStorage.removeItem('calibrationOffset');
   showWarn("🗑️ Calibración borrada. Offset reseteado a 0°");
   setTimeout(() => { warn.style.display = "none"; }, 3000);
   renderDiag();
 };
+
+function drawARCompassStrip() {
+  if (!arCtx) return;
+  const w = arCanvas.getBoundingClientRect().width;
+  const h = 40;
+  const ctx = arCtx;
+
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = 'rgba(0,0,0,0.5)';
+  ctx.fillRect(0, 0, w, h);
+
+  const heading = renderHeading;
+
+  for (let deg = 0; deg < 360; deg += 2) {
+    let offset = deg - heading;
+    while (offset > 180) offset -= 360;
+    while (offset < -180) offset += 360;
+    const x = w / 2 + (offset / 90) * (w / 2);
+    if (x < -20 || x > w + 20) continue;
+
+    const isMajor = deg % 30 === 0;
+    const isCardinal = deg % 90 === 0;
+
+    if (isMajor) {
+      ctx.strokeStyle = isCardinal ? '#f5a623' : 'rgba(255,255,255,0.7)';
+      ctx.lineWidth = isCardinal ? 2 : 1;
+      ctx.beginPath(); ctx.moveTo(x, h); ctx.lineTo(x, h - 16); ctx.stroke();
+      ctx.fillStyle = isCardinal ? '#f5a623' : 'rgba(255,255,255,0.7)';
+      ctx.font = `${isCardinal ? 'bold ' : ''}${isCardinal ? 12 : 10}px monospace`;
+      ctx.textAlign = 'center';
+      ctx.fillText(deg + '°', x, h - 20);
+    } else if (deg % 10 === 0) {
+      ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(x, h); ctx.lineTo(x, h - 10); ctx.stroke();
+    } else {
+      ctx.strokeStyle = 'rgba(255,255,255,0.2)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(x, h); ctx.lineTo(x, h - 5); ctx.stroke();
+    }
+  }
+
+  [
+    { label: 'N', angle: 0, color: '#f5a623' },
+    { label: 'E', angle: 90, color: '#fff' },
+    { label: 'S', angle: 180, color: '#ff6b6b' },
+    { label: 'W', angle: 270, color: '#fff' }
+  ].forEach(c => {
+    let offset = c.angle - heading;
+    while (offset > 180) offset -= 360;
+    while (offset < -180) offset += 360;
+    const x = w / 2 + (offset / 90) * (w / 2);
+    if (x < 10 || x > w - 10) return;
+    ctx.fillStyle = c.color;
+    ctx.font = 'bold 16px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(c.label, x, 15);
+  });
+
+  ctx.strokeStyle = '#f5a623'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(w / 2, 0); ctx.lineTo(w / 2, 8); ctx.stroke();
+}
+
+// roundRect is missing on older Safari; a manual path keeps AR working there.
+function roundRectPath(ctx, x, y, w, h, r) {
+  const rr = Math.max(0, Math.min(r, w / 2, h / 2));
+  if (typeof ctx.roundRect === 'function') {
+    ctx.beginPath(); ctx.roundRect(x, y, w, h, rr); return;
+  }
+  ctx.beginPath();
+  ctx.moveTo(x + rr, y);
+  ctx.arcTo(x + w, y, x + w, y + h, rr);
+  ctx.arcTo(x + w, y + h, x, y + h, rr);
+  ctx.arcTo(x, y + h, x, y, rr);
+  ctx.arcTo(x, y, x + w, y, rr);
+  ctx.closePath();
+}
+
+function renderAR() {
+  if (!arCtx) return;
+  const w = arCanvas.getBoundingClientRect().width;
+  const h = arCanvas.getBoundingClientRect().height;
+  const ctx = arCtx;
+  // renderHeading already tracks the corrected true heading (see renderLoop +
+  // baseTrueHeading). Do NOT add offset/declination again here (old double-apply bug).
+  const trueHeading = renderHeading;
+
+  if (destinations.length === 0) {
+    ctx.clearRect(0, 42, w, h - 42);
+    ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.font = '16px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Añade destinos para ver indicadores AR', w / 2, h / 2);
+    return;
+  }
+
+  if (userLat === null) {
+    ctx.clearRect(0, 42, w, h - 42);
+    ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.font = '16px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Buscando ubicación...', w / 2, h / 2);
+    return;
+  }
+
+  const yCenter = h * 0.5;
+
+  ctx.clearRect(0, 42, w, h - 42);
+
+  // Center "YOU" indicator
+  ctx.save();
+  ctx.fillStyle = '#fff';
+  ctx.beginPath();
+  ctx.arc(w / 2, yCenter, 6, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#f5a623'; ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(w / 2, yCenter, 10, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+
+  // Pre-compute positions and labels for overlap detection
+  ctx.font = 'bold 13px sans-serif';
+  const items = destinations.map((dest) => {
+    const bearing = calculateBearing(userLat, userLon, dest.lat, dest.lon);
+    let relBearing = (bearing - trueHeading + 360) % 360;
+    const dist = distance(userLat, userLon, dest.lat, dest.lon);
+    let normalizedBearing = relBearing;
+    if (normalizedBearing > 180) normalizedBearing -= 360;
+    const x = w / 2 + (normalizedBearing / 90) * (w / 2);
+    const cardinal = getCardinal(bearing);
+    const labelText = `${bearing.toFixed(0)}° ${cardinal} · ${dest.name} · ${dist.toFixed(1)} km`;
+    const textWidth = ctx.measureText(labelText).width;
+    return { dest, bearing, relBearing, dist, x, cardinal, labelText, textWidth, offset: 0 };
+  });
+
+  // Detect horizontal overlaps and assign vertical offsets
+  const PILL_H = 28;
+  for (let i = 0; i < items.length; i++) {
+    for (let j = i + 1; j < items.length; j++) {
+      const a = items[i], b = items[j];
+      const aW = a.textWidth + 16;
+      const bW = b.textWidth + 16;
+      if (Math.abs(a.x - b.x) < (aW + bW) / 2 + 4) {
+        if (b.offset <= a.offset) b.offset = a.offset + PILL_H;
+      }
+    }
+  }
+
+  items.forEach((item) => {
+    const { dest, relBearing, dist, x, labelText, textWidth, offset } = item;
+
+    if (relBearing > 90 && relBearing < 270) {
+      const edgeX = relBearing > 180 ? 20 : w - 20;
+      const arrowDir = relBearing > 180 ? 1 : -1;
+      ctx.save(); ctx.globalAlpha = 0.7;
+      ctx.fillStyle = dest.color;
+      ctx.beginPath();
+      ctx.moveTo(edgeX, yCenter - 8);
+      ctx.lineTo(edgeX + arrowDir * 12, yCenter);
+      ctx.lineTo(edgeX, yCenter + 8);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = arrowDir > 0 ? 'left' : 'right';
+      ctx.shadowColor = 'rgba(0,0,0,0.8)'; ctx.shadowBlur = 4;
+      ctx.fillText(`${item.cardinal} · ${dest.name}`, arrowDir > 0 ? edgeX + 18 : edgeX - 18, yCenter + 4);
+      ctx.restore(); return;
+    }
+
+    ctx.save();
+    const proximity = 1 - Math.min(Math.abs(relBearing), 15) / 15;
+    const arrowSize = 20 + proximity * 8;
+    if (proximity > 0.3) { ctx.shadowColor = dest.color; ctx.shadowBlur = 15 + proximity * 20; }
+
+    ctx.fillStyle = dest.color;
+    ctx.beginPath();
+    ctx.moveTo(x, yCenter - arrowSize / 2);
+    ctx.lineTo(x - arrowSize / 2, yCenter - arrowSize / 2 - arrowSize * 0.6);
+    ctx.lineTo(x + arrowSize / 2, yCenter - arrowSize / 2 - arrowSize * 0.6);
+    ctx.closePath(); ctx.fill();
+
+    ctx.strokeStyle = dest.color; ctx.lineWidth = 4; ctx.shadowBlur = 0;
+    ctx.beginPath();
+    ctx.moveTo(x, h * 0.15);
+    ctx.lineTo(x, h * 0.85); ctx.stroke();
+
+    const pillW = textWidth + 16, pillH = 24;
+    const pillX = x - pillW / 2, pillY = yCenter + 18 + offset;
+
+    ctx.shadowColor = 'rgba(0,0,0,0.7)'; ctx.shadowBlur = 6;
+    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    roundRectPath(ctx, pillX, pillY, pillW, pillH, 6); ctx.fill();
+    ctx.strokeStyle = dest.color; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
+    ctx.font = 'bold 13px sans-serif';
+    ctx.fillText(labelText, x, pillY + 16);
+    ctx.restore();
+  });
+}
 
 const cardinals = [
   { dir: 'N', angle: 0, color: 'n' },
@@ -754,52 +1331,100 @@ function saveDestinations() {
   localStorage.setItem('destinations', JSON.stringify(destinations));
 }
 
+const expandedDestinations = new Set(); // keyed by "lat,lon"; survives GPS updates
+function destKey(d) { return `${d.lat},${d.lon}`; }
+
+function bearingTextFor(dest) {
+  if (userLat === null) return 'Calculando...';
+  const bearing = calculateBearing(userLat, userLon, dest.lat, dest.lon);
+  const dist = distance(userLat, userLon, dest.lat, dest.lon);
+  return `${bearing.toFixed(0)}° ${getCardinal(bearing)} · ${dist.toFixed(1)} km`;
+}
+
 function renderDestinations() {
   destinationsList.innerHTML = '';
-  
+
   destinations.forEach((dest, index) => {
     const item = document.createElement('div');
     item.className = 'destination-item';
-    item.dataset.index = index;
-    
-    const bearing = userLat !== null ? calculateBearing(userLat, userLon, dest.lat, dest.lon) : null;
-    const dist = userLat !== null ? distance(userLat, userLon, dest.lat, dest.lon) : null;
-    
-    const bearingText = bearing !== null ? `${bearing.toFixed(0)}° ${getCardinal(bearing)}` : 'Calculando...';
-    const distText = dist !== null ? `${dist.toFixed(1)} km` : '';
-    
-    item.innerHTML = `
-      <div class="destination-header">
-        <div class="destination-color-circle" style="background: ${dest.color}"></div>
-        <div class="destination-info">
-          <div class="destination-name">${dest.name}</div>
-          <div class="destination-bearing" style="color: ${dest.color}">${bearingText}${distText ? ' · ' + distText : ''}</div>
-        </div>
-      </div>
-      <div class="destination-details">
-        <div class="destination-details-content">
-          <a href="https://www.google.com/maps?q=${dest.lat},${dest.lon}" target="_blank" class="detail-btn maps-btn">
-            🗺️ Ver en mapa
-          </a>
-          <button class="detail-btn delete-btn" onclick="deleteDestination(${index})">
-            🗑️ Eliminar
-          </button>
-        </div>
-      </div>
-    `;
-    
-    item.querySelector('.destination-header').onclick = () => {
-      item.classList.toggle('expanded');
+    if (expandedDestinations.has(destKey(dest))) item.classList.add('expanded');
+    if (destinationAligned[index]) item.classList.add('aligned');
+
+    const header = document.createElement('div');
+    header.className = 'destination-header';
+
+    const circle = document.createElement('div');
+    circle.className = 'destination-color-circle';
+    circle.style.background = dest.color;
+
+    const infoBox = document.createElement('div');
+    infoBox.className = 'destination-info';
+
+    const nameEl = document.createElement('div');
+    nameEl.className = 'destination-name';
+    nameEl.textContent = dest.name; // textContent, never innerHTML: no stored XSS
+
+    const bearingEl = document.createElement('div');
+    bearingEl.className = 'destination-bearing';
+    bearingEl.style.color = dest.color;
+    bearingEl.textContent = bearingTextFor(dest);
+
+    infoBox.appendChild(nameEl);
+    infoBox.appendChild(bearingEl);
+    header.appendChild(circle);
+    header.appendChild(infoBox);
+
+    const details = document.createElement('div');
+    details.className = 'destination-details';
+    const detailsContent = document.createElement('div');
+    detailsContent.className = 'destination-details-content';
+
+    const maps = document.createElement('a');
+    maps.href = `https://www.google.com/maps?q=${encodeURIComponent(dest.lat)},${encodeURIComponent(dest.lon)}`;
+    maps.target = '_blank';
+    maps.rel = 'noopener';
+    maps.className = 'detail-btn maps-btn';
+    maps.textContent = '🗺️ Ver en mapa';
+
+    const del = document.createElement('button');
+    del.className = 'detail-btn delete-btn';
+    del.textContent = '🗑️ Eliminar';
+    del.onclick = () => deleteDestination(index);
+
+    detailsContent.appendChild(maps);
+    detailsContent.appendChild(del);
+    details.appendChild(detailsContent);
+    item.appendChild(header);
+    item.appendChild(details);
+
+    header.onclick = () => {
+      const key = destKey(dest);
+      const open = item.classList.toggle('expanded');
+      if (open) expandedDestinations.add(key); else expandedDestinations.delete(key);
     };
-    
+
     destinationsList.appendChild(item);
   });
-  
+
   renderCompassArrows();
   updateInfo();
 }
 
+// Updates bearing/distance labels in place, without rebuilding the list.
+// Keeps expanded items open and preserves the aligned glow on GPS ticks.
+function updateDestinationReadouts() {
+  destinations.forEach((dest, index) => {
+    const item = destinationsList.children[index];
+    if (!item) return;
+    const el = item.querySelector('.destination-bearing');
+    if (el) el.textContent = bearingTextFor(dest);
+  });
+  updateInfo();
+}
+
 function deleteDestination(index) {
+  const removed = destinations[index];
+  if (removed) expandedDestinations.delete(destKey(removed));
   destinations.splice(index, 1);
   destinationAligned.splice(index, 1);
   saveDestinations();
@@ -812,20 +1437,15 @@ window.deleteDestination = deleteDestination;
 
 function renderCompassArrows() {
   compass.querySelectorAll('.target-arrow').forEach(el => el.remove());
-  document.querySelectorAll('.arrow-style').forEach(el => el.remove());
-  
+
   destinations.forEach((dest, index) => {
     const arrow = document.createElement('div');
     arrow.className = 'target-arrow';
     arrow.id = `arrow-${index}`;
+    // Color via CSS custom property: no per-arrow <style> tag needed.
+    arrow.style.setProperty('--arrow-color', dest.color);
     arrow.style.background = `linear-gradient(to top, transparent 0%, ${dest.color}80 40%, ${dest.color} 100%)`;
     arrow.style.boxShadow = `0 0 15px ${dest.color}80`;
-    
-    const style = document.createElement('style');
-    style.className = 'arrow-style';
-    style.textContent = `#arrow-${index}::before { border-bottom: 20px solid ${dest.color}; }`;
-    document.head.appendChild(style);
-    
     compass.appendChild(arrow);
   });
 }
@@ -881,12 +1501,17 @@ const diag = {
   usingAbsolute: false,
   hasReceivedAbsolute: false,
   lastRawAlpha: null,
-  ignoredRelative: 0
+  ignoredRelative: 0,
+  fallbackAccepted: 0
 };
 
 function renderDiag() {
   const s = (ok, txt) => `<span class="${ok?'ok':'err'}">${txt}</span>`;
-  const trueHeading = smoothHeading !== null ? (smoothHeading + calibrationOffset + magneticDeclination + 360) % 360 : null;
+  const trueHeading = smoothHeading !== null ? baseTrueHeading(smoothHeading) : null;
+  const nowMs = Date.now();
+  const absAge = evtStats.lastAbsT ? ((nowMs - evtStats.lastAbsT) / 1000).toFixed(1) + 's' : 'nunca';
+  const relAge = evtStats.lastRelT ? ((nowMs - evtStats.lastRelT) / 1000).toFixed(1) + 's' : 'nunca';
+  const tgl = (on) => on ? 'ON' : 'off';
   
   const userCoords = showCoords.checked && userLat !== null
     ? s(true, `${userLat.toFixed(4)}, ${userLon.toFixed(4)}`)
@@ -897,7 +1522,9 @@ function renderDiag() {
     <div>📍 Mi ubicación: ${userCoords}</div>
     <div>🧭 Sensor: ${diag.orientOk ? s(true, diag.usingAbsolute ? 'ABSOLUTO (Invertido)' : 'RELATIVO (fallback)') : s(false,'NO')}</div>
     <div>📊 Absolutos recibidos: ${diag.hasReceivedAbsolute ? s(true,'SÍ') : s(false,'NO')}</div>
-    <div>🚫 Relativos ignorados: ${diag.ignoredRelative}</div>
+    <div>🚫 Relativos ignorados: ${diag.ignoredRelative} · fallback aceptado: ${diag.fallbackAccepted}</div>
+    <div>📡 Eventos abs/rel: ${evtStats.absCount}/${evtStats.relCount} · edad abs ${absAge} · rel ${relAge}</div>
+    <div>🧪 Toggles: inv ${tgl(T.invert)} · pant ${tgl(T.screen)} · cam ${tgl(T.camAxis)} · fall ${tgl(T.fallback)} · fus ${tgl(T.fusion)} · dec ${tgl(T.decl)}</div>
     <div>📱 RAW (alpha): ${diag.lastRawAlpha !== null ? s('warn', diag.lastRawAlpha.toFixed(1) + '°') : '-'}</div>
     <div>🧭 RAW corregido: ${rawHeading !== null ? s(true, rawHeading.toFixed(1) + '°') : '-'}</div>
     <div>🧭 Suavizado: ${smoothHeading !== null ? smoothHeading.toFixed(1) + '°' : '-'}</div>
@@ -911,6 +1538,9 @@ function renderDiag() {
 
 function showWarn(msg) { warn.textContent = msg; warn.style.display = "block"; }
 
+// Crude dipole approximation (geomagnetic pole ~86.5N, 164W). Accuracy is a
+// few degrees at mid-latitudes; since v2 calibration is referenced to true
+// north, the local error is absorbed by the calibration offset.
 function calculateMagneticDeclination(lat, lon) {
   const latRad = lat * Math.PI / 180;
   const lonRad = lon * Math.PI / 180;
@@ -924,17 +1554,35 @@ function calculateMagneticDeclination(lat, lon) {
   return declination;
 }
 
+// v1 offsets were computed against the magnetic heading; v2 calibrates to
+// true north. Convert once, when the declination first becomes known.
+function migrateCalibrationV2() {
+  if (calibrationMigrated) return;
+  if (calibrationOffset !== 0 && T.decl) {
+    calibrationOffset = ((calibrationOffset - magneticDeclination) % 360 + 360) % 360;
+    try { localStorage.setItem('calibrationOffset', calibrationOffset); } catch (e) {}
+  }
+  calibrationMigrated = true;
+  try { localStorage.setItem('calibrationVersion', '2'); } catch (e) {}
+  tlog("CALIB", `migracion v1->v2 offset=${calibrationOffset.toFixed(1)} decl=${magneticDeclination.toFixed(1)}`);
+}
+
 function getUserLocation() {
-  if (!navigator.geolocation) { showWarn("❌ Navegador sin geolocalización."); return; }
+  if (!navigator.geolocation) { tlog("ERROR", "sin geolocalizacion"); showWarn("❌ Navegador sin geolocalización."); return; }
+  tlog("STATE", "GPS solicitado");
   navigator.geolocation.getCurrentPosition(
     pos => {
       userLat = pos.coords.latitude; userLon = pos.coords.longitude;
       diag.geoOk = true;
+      const prevDecl = magneticDeclination;
       magneticDeclination = calculateMagneticDeclination(userLat, userLon);
+      migrateCalibrationV2();
+      const coords = showCoords.checked ? ` lat=${userLat.toFixed(4)} lon=${userLon.toFixed(4)}` : ' coords=(ocultas)';
+      tlog("GEO", `fix${coords} acc=${pos.coords.accuracy}m decl ${prevDecl.toFixed(1)} -> ${magneticDeclination.toFixed(1)}`);
       renderDiag();
-      renderDestinations();
+      updateDestinationReadouts();
     },
-    err => showWarn("❌ Error GPS: " + err.message),
+    err => { tlog("ERROR", `GPS error: ${err.message} code=${err.code}`); showWarn("❌ Error GPS: " + err.message); },
     { enableHighAccuracy: true, timeout: 15000 }
   );
 }
@@ -947,60 +1595,171 @@ function filterCircular(prev, next, a) {
   return (prev + a * diff + 360) % 360;
 }
 
+// Single source of truth for heading: magnetic base + offset + (optional) declination.
+// renderHeading tracks THIS value; AR graphics use renderHeading directly (no re-adding).
+function baseTrueHeading(smooth) {
+  const d = T.decl ? magneticDeclination : 0;
+  return (smooth + calibrationOffset + d + 360) % 360;
+}
+
+function getScreenAngle() {
+  try { return (screen.orientation && typeof screen.orientation.angle === "number") ? screen.orientation.angle : 0; }
+  catch(e) { return 0; }
+}
+
+// Top-of-device heading (main dial). Matches old behavior when T.invert=true.
+function headingTopFromAlpha(alpha) {
+  const a = T.invert ? (360 - alpha) % 360 : ((alpha % 360) + 360) % 360;
+  const screenCorrection = T.screen ? getScreenAngle() : 0;
+  return (a - screenCorrection + 360) % 360;
+}
+
+// Rear-camera axis heading from full Euler (alpha/beta/gamma), for AR test toggle.
+// Derivation: R = Rz(a)Rx(b)Ry(g); cam dir d=(0,0,-1); heading = atan2(Dx,Dy).
+// Returns null when degenerate (camera pointing straight up/down).
+function headingCamFromEuler(alpha, beta, gamma) {
+  if (beta === null || gamma === null) return null;
+  const dr = Math.PI / 180;
+  const a = alpha * dr, b = beta * dr, g = gamma * dr;
+  const cA = Math.cos(a), sA = Math.sin(a), sB = Math.sin(b), cG = Math.cos(g), sG = Math.sin(g);
+  const dx = -(cA * sG + sA * sB * cG);
+  const dy = -(sA * sG - cA * sB * cG);
+  if (Math.hypot(dx, dy) < 1e-6) return null;
+  const screenCorrection = T.screen ? getScreenAngle() : 0;
+  return (Math.atan2(dx, dy) * 180 / Math.PI - screenCorrection + 360) % 360;
+}
+
+// Gyro/mag complementary fusion (test toggle). Gyro integrates short-term,
+// magnetometer corrects long-term. All steps logged; default OFF.
+function fuseWithGyro(magHeading) {
+  const now = performance.now();
+  if (fusionHeading === null || isNaN(magHeading)) { fusionHeading = magHeading; lastFusionT = now; return magHeading; }
+  const dt = Math.min(Math.max((now - lastFusionT) / 1000, 0), 1);
+  lastFusionT = now;
+  const gyroAge = window.__lastGyroT ? performance.now() - window.__lastGyroT : Infinity;
+  const rate = gyroAge < 500 ? window.__lastGyroZRate : null; // ignore stale gyro samples
+  let pred = fusionHeading;
+  if (typeof rate === "number" && isFinite(rate) && dt > 0) pred = (fusionHeading + rate * dt + 360) % 360;
+  let diff = magHeading - pred;
+  while (diff > 180) diff -= 360;
+  while (diff < -180) diff += 360;
+  fusionHeading = (pred + 0.05 * diff + 360) % 360;
+  if (now - evtStats.lastFusionLogT > 1000) {
+    evtStats.lastFusionLogT = now;
+    tlog("ORIENT", `fusion mag=${magHeading.toFixed(1)} pred=${pred.toFixed(1)} fused=${fusionHeading.toFixed(1)} rate=${typeof rate === "number" ? rate.toFixed(1) : "n/a"}`);
+  }
+  return fusionHeading;
+}
+
 function handleOrientation(e, isAbsoluteEvent) {
   let h = null;
-  
+  const src = e.webkitCompassHeading !== undefined ? "webkit"
+    : isAbsoluteEvent ? "absolute" : "relative";
+  const nowMs = Date.now();
+
   if (e.webkitCompassHeading !== undefined) {
     h = e.webkitCompassHeading;
     diag.lastRawAlpha = e.webkitCompassHeading;
     diag.usingAbsolute = true;
     diag.hasReceivedAbsolute = true;
+    evtStats.absCount++; evtStats.lastAbsT = nowMs;
   } else if (isAbsoluteEvent && e.alpha !== null) {
-    h = (360 - e.alpha) % 360;
+    evtStats.absCount++; evtStats.lastAbsT = nowMs;
+    const top = headingTopFromAlpha(e.alpha);
+    const cam = headingCamFromEuler(e.alpha, e.beta, e.gamma);
+    h = (T.camAxis && cam !== null) ? cam : top;
     diag.lastRawAlpha = e.alpha;
     diag.usingAbsolute = true;
     diag.hasReceivedAbsolute = true;
   } else if (!isAbsoluteEvent && e.alpha !== null) {
-    if (!diag.hasReceivedAbsolute) {
-      h = (360 - e.alpha) % 360;
+    evtStats.relCount++; evtStats.lastRelT = nowMs;
+    const staleAbs = nowMs - (evtStats.lastAbsT || 0);
+    const allowFallback = !diag.hasReceivedAbsolute || (T.fallback && (!evtStats.lastAbsT || staleAbs > 1500));
+    if (allowFallback) {
+      const top = headingTopFromAlpha(e.alpha);
+      const cam = headingCamFromEuler(e.alpha, e.beta, e.gamma);
+      h = (T.camAxis && cam !== null) ? cam : top;
       diag.lastRawAlpha = e.alpha;
       diag.usingAbsolute = false;
+      if (diag.hasReceivedAbsolute && T.fallback) {
+        diag.fallbackAccepted++;
+        if (!evtStats.fallbackLogged || nowMs - evtStats.fallbackLogged > 5000) {
+          evtStats.fallbackLogged = nowMs;
+          tlog("STATE", `fallback relativo aceptado (absoluto envejece ${staleAbs}ms)`);
+        }
+      }
     } else {
       diag.ignoredRelative++;
       return;
     }
   }
-  
+
   if (h !== null && !isNaN(h)) {
+    if (T.fusion) h = fuseWithGyro(h);
     rawHeading = h;
+    const firstFix = smoothHeading === null;
     smoothHeading = filterCircular(smoothHeading, h, alpha);
-    hasCompass = true;
+    if (!hasCompass) { hasCompass = true; tlog("STATE", `brujula primera medida src=${src} h=${h.toFixed(1)}`); }
+    else if (firstFix) tlog("STATE", `brujula refijada src=${src} h=${h.toFixed(1)}`);
     diag.orientOk = true;
-    renderDiag();
+    if (e.beta !== null) deviceBeta = e.beta;
+    if (prevUsingAbsolute === null || prevUsingAbsolute !== diag.usingAbsolute) {
+      tlog("STATE", `sensor -> ${diag.usingAbsolute ? 'ABSOLUTO' : 'RELATIVO'} src=${src}`);
+      prevUsingAbsolute = diag.usingAbsolute;
+    }
+    // Verbose: every event; non-verbose: 1Hz heartbeat.
+    if (T.verbose || nowMs - evtStats.lastOrientLogT > 1000) {
+      evtStats.lastOrientLogT = nowMs;
+      const scr = getScreenAngle();
+      const th = baseTrueHeading(smoothHeading);
+      tlog("ORIENT", `src=${src} alpha=${e.alpha !== null ? (+e.alpha).toFixed(1) : 'n/a'} beta=${e.beta !== null ? (+e.beta).toFixed(1) : 'n/a'} gamma=${e.gamma !== null ? (+e.gamma).toFixed(1) : 'n/a'} absFlag=${e.absolute === true ? 'true' : 'false'} screen=${scr} raw=${rawHeading.toFixed(1)} smooth=${smoothHeading.toFixed(1)} true=${th.toFixed(1)}`);
+    }
+    if (nowMs - (evtStats.lastDiagT || 0) > 250) { evtStats.lastDiagT = nowMs; renderDiag(); }
   }
 }
 
 async function pedirPermisoIOS() {
+  tlog("UI", "permiso iOS solicitado");
   try {
     const perm = await DeviceOrientationEvent.requestPermission();
+    tlog("STATE", `permiso iOS -> ${perm}`);
     if (perm === "granted") {
       attachOrientation();
       btnPerm.style.display = "none";
     } else showWarn("Permiso denegado.");
-  } catch(e) { showWarn("Error: " + e.message); }
+  } catch(e) { tlog("ERROR", "permiso iOS excepcion: " + e.message); showWarn("Error: " + e.message); }
 }
 
 function attachOrientation() {
+  tlog("STATE", "listeners orientacion registrados (absolute+relative+motion)");
   window.addEventListener("deviceorientationabsolute", (e) => handleOrientation(e, true), true);
   window.addEventListener("deviceorientation", (e) => handleOrientation(e, false), true);
+  window.addEventListener("devicemotion", (e) => {
+    try {
+      const r = e.rotationRate;
+      if (r && typeof r.alpha === "number" && isFinite(r.alpha)) {
+        window.__lastGyroZRate = -r.alpha; // gyro z -> compass frame (same sign as 360-alpha)
+        window.__lastGyroT = performance.now(); // same clock as fuseWithGyro()
+      }
+      if (e.interval && !window.__motionLogged) {
+        window.__motionLogged = true;
+        tlog("STATE", `devicemotion disponible interval=${e.interval}ms`);
+      }
+    } catch(err) {}
+  }, true);
 }
 
 function initOrientation() {
-  if (!diag.orient) { showWarn("⚠️ Sin brújula en este dispositivo."); renderDiag(); return; }
+  if (!diag.orient) {
+    tlog("ERROR", "sin DeviceOrientationEvent en este navegador");
+    showWarn("⚠️ Sin brújula en este dispositivo."); renderDiag(); return;
+  }
   if (diag.needPermIOS) {
+    tlog("STATE", "iOS: permiso requerido, mostrando boton");
     btnPerm.style.display = "block";
     btnPerm.onclick = pedirPermisoIOS;
   } else {
+    tlog("STATE", `init orientacion https=${diag.https}`);
     attachOrientation();
   }
   renderDiag();
@@ -1020,6 +1779,8 @@ function checkAlignment(trueHeading) {
     
     if (isAligned && !wasAligned) {
       navigator.vibrate(VIBRATION_PATTERNS[index] || [100]);
+      const label = showCoords.checked ? `"${dest.name}" ` : '';
+      tlog("STATE", `alineado destino[${index}] ${label}true=${trueHeading.toFixed(1)}`);
       destinationAligned[index] = true;
       
       const item = destinationsList.children[index];
@@ -1034,44 +1795,69 @@ function checkAlignment(trueHeading) {
 }
 
 function renderLoop() {
-  if (hasCompass && smoothHeading !== null) {
-    const trueHeading = (smoothHeading + calibrationOffset + magneticDeclination + 360) % 360;
-    
-    let diff = trueHeading - renderHeading;
-    while (diff > 180) diff -= 360;
-    while (diff < -180) diff += 360;
-    renderHeading = (renderHeading + diff * 0.3 + 360) % 360;
+  try {
+    if (hasCompass && smoothHeading !== null) {
+      const trueHeading = baseTrueHeading(smoothHeading);
 
-    compass.style.transform = `rotate(${-renderHeading}deg)`;
-    
-    // Actualizar display de grados en el centro (estático, no rota)
-    headingDisplay.textContent = `${Math.round(trueHeading)}°`;
-    
-    destinations.forEach((dest, index) => {
-      if (userLat !== null) {
+      let diff = trueHeading - renderHeading;
+      while (diff > 180) diff -= 360;
+      while (diff < -180) diff += 360;
+      renderHeading = (renderHeading + diff * 0.3 + 360) % 360;
+      lastTrueHeading = trueHeading;
+
+      // Log big jumps / AR-vs-main divergence (max 1Hz) — drift evidence.
+      const nowMs = Date.now();
+      if (lastTrueHeading !== null && nowMs - lastJumpLogT > 1000) {
+        const jump = Math.abs(diff);
+        if (jump > 10) {
+          lastJumpLogT = nowMs;
+          tlog("STATE", `salto true=${trueHeading.toFixed(1)} render=${renderHeading.toFixed(1)} diff=${diff.toFixed(1)} ar=${arMode} beta=${deviceBeta}`);
+        }
+      }
+      flushLogView(false);
+
+      if (arMode && arCtx) {
+        renderAR();
+        drawARCompassStrip();
+        arHeading.textContent = `${Math.round(trueHeading)}° ${getCardinal(trueHeading)}`;
+      } else {
+        compass.style.transform = `rotate(${-renderHeading}deg)`;
+        headingDisplay.textContent = `${Math.round(trueHeading)}°`;
+      }
+
+      if (!arMode) {
+        destinations.forEach((dest, index) => {
+          if (userLat !== null) {
+            const bearing = calculateBearing(userLat, userLon, dest.lat, dest.lon);
+            const arrow = $(`arrow-${index}`);
+            if (arrow) {
+              arrow.style.transform = `translate(-50%, -100%) rotate(${bearing}deg)`;
+            }
+          }
+        });
+      }
+
+      if (userLat !== null) { checkAlignment(trueHeading); }
+    } else if (destinations.length > 0 && userLat !== null && !arMode) {
+      compass.style.transform = "rotate(0deg)";
+      destinations.forEach((dest, index) => {
         const bearing = calculateBearing(userLat, userLon, dest.lat, dest.lon);
         const arrow = $(`arrow-${index}`);
         if (arrow) {
           arrow.style.transform = `translate(-50%, -100%) rotate(${bearing}deg)`;
         }
-      }
-    });
-    
-    if (userLat !== null) {
-      checkAlignment(trueHeading);
+      });
     }
-  } else if (destinations.length > 0 && userLat !== null) {
-    compass.style.transform = "rotate(0deg)";
-    
-    destinations.forEach((dest, index) => {
-      const bearing = calculateBearing(userLat, userLon, dest.lat, dest.lon);
-      const arrow = $(`arrow-${index}`);
-      if (arrow) {
-        arrow.style.transform = `translate(-50%, -100%) rotate(${bearing}deg)`;
-      }
-    });
+  } catch (e) {
+    // A single bad frame must never stop the animation loop (e.g. a missing
+    // canvas API on older browsers). Log at most once every 5 seconds.
+    if (!renderLoop._lastErrLog || Date.now() - renderLoop._lastErrLog > 5000) {
+      renderLoop._lastErrLog = Date.now();
+      tlog("ERROR", "renderLoop: " + (e && e.message || e));
+    }
+  } finally {
+    requestAnimationFrame(renderLoop);
   }
-  requestAnimationFrame(renderLoop);
 }
 
 async function geocode(query) {
@@ -1090,7 +1876,7 @@ async function geocode(query) {
 async function addDestination() {
   const q = $("destino").value.trim();
   if (!q) return;
-  
+  tlog("UI", showCoords.checked ? `anadir destino q="${q}"` : "anadir destino (consulta oculta)");
   if (destinations.length >= 3) {
     showWarn("❌ Máximo 3 destinos. Elimina uno primero.");
     setTimeout(() => { warn.style.display = "none"; }, 3000);
@@ -1102,12 +1888,14 @@ async function addDestination() {
     
     const exists = destinations.some(d => d.lat === r.lat && d.lon === r.lon);
     if (exists) {
+      tlog("UI", showCoords.checked ? `destino duplicado "${r.name}"` : "destino duplicado");
       showWarn("⚠️ Este destino ya está en la lista.");
       setTimeout(() => { warn.style.display = "none"; }, 3000);
       return;
     }
     
-    const color = DESTINATION_COLORS[destinations.length];
+    // Pick the first unused palette color so deleting a middle item never duplicates.
+    const color = DESTINATION_COLORS.find(c => !destinations.some(d => d.color === c)) || DESTINATION_COLORS[0];
     
     destinations.push({
       name: r.name,
@@ -1121,9 +1909,12 @@ async function addDestination() {
     renderDestinations();
     info.style.display = 'block';
     $("destino").value = '';
+    const where = showCoords.checked ? `"${r.name}" ${r.lat},${r.lon}` : '(nombre y coords ocultos)';
+    tlog("STATE", `destino anadido ${where} total=${destinations.length}/3`);
     showWarn(`✅ ${r.name} añadido`);
     setTimeout(() => { warn.style.display = "none"; }, 2000);
   } catch (e) {
+    tlog("ERROR", `anadir destino fallo: ${e.message}`);
     showWarn("❌ " + e.message);
   }
 }
@@ -1132,6 +1923,9 @@ $("btn").onclick = addDestination;
 $("destino").onkeydown = e => { if (e.key === "Enter") addDestination(); };
 
 if (!diag.https) showWarn("⚠️ Abre por HTTPS o localhost. GPS y brújula bloqueados.");
+bindToggles();
+syncToggleUI();
+tlog("STATE", `arranque https=${diag.https} geo=${diag.geo} orient=${diag.orient} needPermIOS=${diag.needPermIOS} toggles=${JSON.stringify(T)} offset=${calibrationOffset.toFixed(1)}`);
 renderDiag();
 getUserLocation();
 initOrientation();
@@ -1139,12 +1933,16 @@ renderDestinations();
 requestAnimationFrame(renderLoop);
 
 navigator.geolocation?.watchPosition?.(pos => {
+  const moved = userLat === null ? "primer-fix" : (showCoords.checked ? `dLat=${(pos.coords.latitude - userLat).toExponential(1)}` : "movido");
   userLat = pos.coords.latitude; userLon = pos.coords.longitude;
   diag.geoOk = true;
+  const prevDecl = magneticDeclination;
   magneticDeclination = calculateMagneticDeclination(userLat, userLon);
+  migrateCalibrationV2();
+  if (Math.abs(magneticDeclination - prevDecl) > 0.5) tlog("GEO", `decl ${prevDecl.toFixed(1)} -> ${magneticDeclination.toFixed(1)} (${moved})`);
   renderDiag();
-  renderDestinations();
-}, () => {}, { enableHighAccuracy: true });
+  updateDestinationReadouts();
+}, (err) => { tlog("ERROR", `watch GPS error: ${(err && err.message) || err}`); }, { enableHighAccuracy: true });
 </script>
 </body>
 </html>
