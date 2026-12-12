@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>playground — index</title>
+<meta name="description" content="An index of experiments and small projects hosted in gargomoma/playground.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2318181b'/%3E%3Cpath d='M11 7v18M21 7v18' stroke='%23fbfbfa' stroke-width='2.5'/%3E%3C/svg%3E">
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #fbfbfa;
+    --fg: #18181b;
+    --muted: #71717a;
+    --faint: #a1a1aa;
+    --line: #e4e4e7;
+    --line-strong: #d4d4d8;
+    --hover: rgba(24, 24, 27, .035);
+    --accent: #2563eb;
+    --error: #b42318;
+    --search-bg: #ffffff;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", SFMono-Regular, "Cascadia Mono", "Roboto Mono", Consolas, "Liberation Mono", monospace;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0c0c0d;
+      --fg: #ededee;
+      --muted: #8b8b92;
+      --faint: #63636a;
+      --line: #232326;
+      --line-strong: #333338;
+      --hover: rgba(255, 255, 255, .04);
+      --accent: #6e9fff;
+      --error: #ff8a80;
+      --search-bg: #121214;
+    }
+  }
+
+  * { box-sizing: border-box; }
+
+  html { -webkit-text-size-adjust: 100%; }
+
+  body {
+    margin: 0;
+    padding: clamp(40px, 9vh, 88px) 24px 48px;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--sans);
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  .page {
+    width: 100%;
+    max-width: 720px;
+    margin: 0 auto;
+  }
+
+  .masthead {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px 32px;
+    flex-wrap: wrap;
+  }
+
+  .identity { min-width: 0; }
+
+  h1 {
+    margin: 0;
+    font-size: clamp(1.65rem, 5vw, 2.1rem);
+    font-weight: 700;
+    letter-spacing: -.045em;
+    line-height: 1.1;
+  }
+
+  h1 .slash {
+    color: var(--accent);
+    font-weight: 500;
+    margin-left: 1px;
+  }
+
+  .tagline {
+    margin: 8px 0 0;
+    font-size: .92rem;
+    color: var(--muted);
+    max-width: 46ch;
+  }
+
+  .tools {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-bottom: 2px;
+  }
+
+  .search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 224px;
+    padding: 0 2px 7px;
+    border-bottom: 1px solid var(--line-strong);
+    color: var(--muted);
+    transition: border-color .15s;
+  }
+
+  .search:focus-within { border-color: var(--accent); }
+
+  .search svg {
+    width: 14px;
+    height: 14px;
+    flex: none;
+    opacity: .7;
+  }
+
+  .search input {
+    min-width: 0;
+    flex: 1;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--fg);
+    font: inherit;
+    font-size: .82rem;
+    letter-spacing: .01em;
+  }
+
+  .search input::placeholder {
+    color: var(--faint);
+    font-family: var(--mono);
+    font-size: .76rem;
+  }
+
+  .search input:focus { outline: none; }
+
+  .search input::-webkit-search-cancel-button { display: none; }
+
+  kbd {
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    min-width: 17px;
+    height: 17px;
+    padding: 0 4px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: var(--search-bg);
+    color: var(--faint);
+    font-family: var(--mono);
+    font-size: 10px;
+    line-height: 1;
+  }
+
+  .refresh {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    transition: color .15s, background .15s;
+  }
+
+  .refresh:hover {
+    color: var(--fg);
+    background: var(--hover);
+  }
+
+  .refresh:focus-visible,
+  .row:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+
+  .refresh svg { width: 15px; height: 15px; }
+  .refresh.is-loading svg { animation: spin .9s linear infinite; }
+  .refresh:disabled { cursor: default; }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .meta {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin: 30px 0 10px;
+    font-family: var(--mono);
+    font-size: .72rem;
+    color: var(--muted);
+    min-height: 18px;
+  }
+
+  .meta.is-error { color: var(--error); }
+
+  .index {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .index li { border-top: 1px solid var(--line); }
+
+  .row {
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr) 20px;
+    gap: 0 14px;
+    align-items: center;
+    margin: 0 -10px;
+    padding: 15px 10px;
+    color: inherit;
+    text-decoration: none;
+    border-radius: 3px;
+    transition: background-color .12s;
+  }
+
+  .row:hover { background: var(--hover); }
+
+  .num {
+    align-self: start;
+    padding-top: 2px;
+    font-family: var(--mono);
+    font-size: .7rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--faint);
+    letter-spacing: .04em;
+    user-select: none;
+  }
+
+  .row-main { min-width: 0; }
+
+  .row-title {
+    display: block;
+    font-size: .97rem;
+    font-weight: 600;
+    letter-spacing: -.012em;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+
+  .row-path {
+    display: block;
+    margin-top: 3px;
+    font-family: var(--mono);
+    font-size: .72rem;
+    line-height: 1.4;
+    color: var(--muted);
+    overflow-wrap: anywhere;
+  }
+
+  .row-desc {
+    display: block;
+    margin-top: 5px;
+    font-size: .82rem;
+    line-height: 1.45;
+    color: var(--muted);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .arrow {
+    color: var(--faint);
+    opacity: .3;
+    transition: opacity .12s, transform .12s, color .12s;
+  }
+
+  .row:hover .arrow,
+  .row:focus-visible .arrow {
+    opacity: 1;
+    transform: translateX(2px);
+    color: var(--accent);
+  }
+
+  .arrow svg { display: block; width: 16px; height: 16px; }
+
+  .empty {
+    margin: 0;
+    padding: 40px 10px;
+    border-bottom: 1px solid var(--line);
+    font-size: .88rem;
+    color: var(--muted);
+  }
+
+  .placeholder {
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr);
+    gap: 14px;
+    align-items: center;
+    margin: 0 -10px;
+    padding: 17px 10px;
+    border-top: 1px solid var(--line);
+  }
+
+  .placeholder .bar {
+    display: block;
+    height: 10px;
+    border-radius: 2px;
+    background: var(--hover);
+  }
+
+  .placeholder .bar.short { width: 38%; margin-top: 7px; height: 8px; }
+
+  footer {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px 24px;
+    flex-wrap: wrap;
+    margin-top: 28px;
+    font-family: var(--mono);
+    font-size: .7rem;
+    color: var(--muted);
+  }
+
+  footer a {
+    color: var(--muted);
+    text-decoration: none;
+    border-bottom: 1px solid var(--line-strong);
+    transition: color .12s, border-color .12s;
+  }
+
+  footer a:hover {
+    color: var(--fg);
+    border-color: var(--fg);
+  }
+
+  .noscript {
+    margin-top: 24px;
+    font-size: .85rem;
+    color: var(--muted);
+  }
+
+  .noscript a { color: var(--accent); }
+
+  @media (max-width: 560px) {
+    .masthead { align-items: flex-start; }
+    .tools { width: 100%; }
+    .search { flex: 1; width: auto; }
+    .row { grid-template-columns: 26px minmax(0, 1fr) 16px; gap: 0 10px; }
+    .arrow { opacity: .45; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: .01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: .01ms !important;
+    }
+  }
+</style>
+</head>
+<body>
+  <div class="page">
+    <header class="masthead">
+      <div class="identity">
+        <h1>playground<span class="slash" aria-hidden="true">/</span></h1>
+        <p class="tagline">An index of experiments and small projects.</p>
+      </div>
+
+      <div class="tools">
+        <label class="search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="m20 20-3.5-3.5"></path>
+          </svg>
+          <input id="filter" type="search" placeholder="search" autocomplete="off" spellcheck="false" aria-label="Search projects">
+          <kbd aria-hidden="true">/</kbd>
+        </label>
+        <button id="reload" class="refresh" type="button" title="Refresh index" aria-label="Refresh index">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+            <path d="M21 3v6h-6"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <p id="status" class="meta" role="status" aria-live="polite">indexing…</p>
+
+    <main id="list" aria-busy="true">
+      <div class="placeholder"><span></span><span><span class="bar"></span><span class="bar short"></span></span></div>
+      <div class="placeholder"><span></span><span><span class="bar"></span><span class="bar short"></span></span></div>
+      <div class="placeholder"><span></span><span><span class="bar"></span><span class="bar short"></span></span></div>
+    </main>
+
+    <noscript>
+      <p class="noscript">This index is built with JavaScript. Browse the projects directly at
+        <a href="https://github.com/gargomoma/playground">github.com/gargomoma/playground</a>.</p>
+    </noscript>
+
+    <footer>
+      <span>auto-indexed from GitHub</span>
+      <a href="https://github.com/gargomoma/playground" target="_blank" rel="noopener">gargomoma/playground ↗</a>
+    </footer>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+
+  const OWNER = 'gargomoma';
+  const REPO = 'playground';
+  const BRANCH = 'main';
+  const CACHE_KEY = 'playground:index:v1';
+  const CACHE_TTL = 10 * 60 * 1000; // 10 minutes
+  const API_TREE = 'https://api.github.com/repos/' + OWNER + '/' + REPO + '/git/trees/' + BRANCH + '?recursive=1';
+  const RAW_BASE = 'https://raw.githubusercontent.com/' + OWNER + '/' + REPO + '/' + BRANCH + '/';
+
+  // Only used when GitHub is unreachable and nothing is cached.
+  const FALLBACK = [
+    { kind: 'dir', path: 'brujula', title: 'Brújula' },
+    { kind: 'dir', path: 'hanzi', title: 'Hanzi Stroke Order Visualizer' },
+    { kind: 'dir', path: 'loraGame', title: 'Aprende LoRa con gallinas' }
+  ];
+
+  const listEl = document.getElementById('list');
+  const statusEl = document.getElementById('status');
+  const filter = document.getElementById('filter');
+  const reload = document.getElementById('reload');
+
+  let entries = [];
+  let query = '';
+  let busy = false;
+
+  const encodePath = (path) => path.split('/').map(encodeURIComponent).join('/');
+
+  const hrefFor = (entry) => entry.kind === 'dir'
+    ? './' + encodePath(entry.path) + '/'
+    : './' + encodePath(entry.path);
+
+  const prettyPath = (entry) => entry.path.split('/').pop().replace(/\.html?$/i, '');
+
+  function relativeTime(ts) {
+    const seconds = Math.round((Date.now() - ts) / 1000);
+    if (seconds < 60) return 'just now';
+    const minutes = Math.round(seconds / 60);
+    if (minutes < 60) return minutes + ' min ago';
+    const hours = Math.round(minutes / 60);
+    if (hours < 24) return hours + ' h ago';
+    return Math.round(hours / 24) + ' d ago';
+  }
+
+  function readCache() {
+    try {
+      const raw = localStorage.getItem(CACHE_KEY);
+      if (!raw) return null;
+      const data = JSON.parse(raw);
+      if (!data || !Array.isArray(data.entries) || !data.entries.length) return null;
+      return data;
+    } catch {
+      return null;
+    }
+  }
+
+  function writeCache(list) {
+    try {
+      localStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), entries: list }));
+    } catch {
+      /* storage unavailable */
+    }
+  }
+
+  function setBusy(value) {
+    busy = value;
+    reload.classList.toggle('is-loading', value);
+    reload.disabled = value;
+  }
+
+  function setStatus(parts, isError) {
+    statusEl.classList.toggle('is-error', Boolean(isError));
+    statusEl.textContent = parts.join(' · ');
+  }
+
+  async function fetchWithTimeout(url, options) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 12000);
+    try {
+      return await fetch(url, Object.assign({}, options, { signal: controller.signal }));
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  function decodeEntities(text) {
+    const el = document.createElement('textarea');
+    el.innerHTML = text;
+    return el.value;
+  }
+
+  async function fetchMeta(entry) {
+    const file = entry.kind === 'dir' ? entry.path + '/index.html' : entry.path;
+    const res = await fetchWithTimeout(RAW_BASE + encodePath(file), { cache: 'no-cache' });
+    if (!res.ok) return {};
+    const html = await res.text();
+
+    const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+    const descMatch = html.match(/<meta[^>]+name=["']description["'][^>]*content=["']([^"']*)["'][^>]*>/i)
+      || html.match(/<meta[^>]+content=["']([^"']*)["'][^>]+name=["']description["'][^>]*>/i);
+
+    return {
+      title: titleMatch ? decodeEntities(titleMatch[1]).replace(/\s+/g, ' ').trim() : '',
+      description: descMatch ? decodeEntities(descMatch[1]).replace(/\s+/g, ' ').trim() : ''
+    };
+  }
+
+  async function discover() {
+    const res = await fetchWithTimeout(API_TREE, {
+      cache: 'no-store',
+      headers: { Accept: 'application/vnd.github+json' }
+    });
+    if (!res.ok) throw new Error('GitHub responded ' + res.status);
+    const data = await res.json();
+    const nodes = Array.isArray(data.tree) ? data.tree : [];
+
+    const dirs = new Map();
+    const files = [];
+
+    for (const node of nodes) {
+      const parts = node.path.split('/');
+
+      if (node.type === 'tree' && parts.length === 1) {
+        dirs.set(node.path, { kind: 'dir', path: node.path, hasIndex: false });
+        continue;
+      }
+
+      if (node.type !== 'blob') continue;
+
+      // Top-level folders with an index.html
+      if (parts.length === 2 && parts[1].toLowerCase() === 'index.html') {
+        const dir = dirs.get(parts[0]);
+        if (dir) dir.hasIndex = true;
+        continue;
+      }
+
+      // Standalone html pages in the root
+      if (parts.length === 1 && /\.html?$/i.test(node.path) && !/^index\.html?$/i.test(node.path)) {
+        files.push({ kind: 'file', path: node.path });
+      }
+    }
+
+    const list = []
+      .concat([...dirs.values()].filter((dir) => dir.hasIndex))
+      .concat(files)
+      .sort((a, b) => a.path.localeCompare(b.path, 'en', { sensitivity: 'base' }));
+
+    await Promise.all(list.map(async (entry) => {
+      try {
+        const meta = await fetchMeta(entry);
+        entry.title = meta.title || prettyPath(entry);
+        entry.description = meta.description || '';
+      } catch {
+        entry.title = prettyPath(entry);
+        entry.description = '';
+      }
+    }));
+
+    return list;
+  }
+
+  function makeRow(entry, number) {
+    const title = entry.title || prettyPath(entry);
+
+    const item = document.createElement('li');
+
+    const link = document.createElement('a');
+    link.className = 'row';
+    link.href = hrefFor(entry);
+    link.title = title;
+
+    const num = document.createElement('span');
+    num.className = 'num';
+    num.setAttribute('aria-hidden', 'true');
+    num.textContent = String(number).padStart(2, '0');
+
+    const main = document.createElement('span');
+    main.className = 'row-main';
+
+    const heading = document.createElement('span');
+    heading.className = 'row-title';
+    heading.textContent = title;
+
+    const path = document.createElement('span');
+    path.className = 'row-path';
+    path.textContent = entry.kind === 'dir' ? entry.path + '/' : entry.path;
+
+    main.append(heading, path);
+
+    if (entry.description) {
+      const desc = document.createElement('span');
+      desc.className = 'row-desc';
+      desc.textContent = entry.description;
+      main.append(desc);
+    }
+
+    const arrow = document.createElement('span');
+    arrow.className = 'arrow';
+    arrow.setAttribute('aria-hidden', 'true');
+    arrow.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="m13 6 6 6-6 6"></path></svg>';
+
+    link.append(num, main, arrow);
+    item.append(link);
+    return item;
+  }
+
+  function render() {
+    const q = query.trim().toLowerCase();
+    const visible = entries
+      .map((entry, index) => ({ entry, number: index + 1 }))
+      .filter(({ entry }) => {
+        if (!q) return true;
+        return (entry.title + ' ' + entry.path + ' ' + (entry.description || '')).toLowerCase().includes(q);
+      });
+
+    listEl.replaceChildren();
+    listEl.setAttribute('aria-busy', 'false');
+
+    if (!visible.length) {
+      const empty = document.createElement('p');
+      empty.className = 'empty';
+      empty.textContent = q
+        ? 'No matches for “' + query.trim() + '”.'
+        : 'No projects yet. Add a folder with an index.html and it will show up here.';
+      listEl.append(empty);
+      return;
+    }
+
+    const index = document.createElement('ol');
+    index.className = 'index';
+    for (const { entry, number } of visible) index.append(makeRow(entry, number));
+    listEl.append(index);
+  }
+
+  function summaryParts() {
+    const total = entries.length;
+    const projects = total === 1 ? '1 project' : total + ' projects';
+    const cache = readCache();
+    const parts = [projects];
+
+    if (query.trim()) {
+      const shown = listEl.querySelectorAll('.row').length;
+      parts.push(shown + ' of ' + total);
+    } else if (cache) {
+      parts.push('updated ' + relativeTime(cache.ts));
+    }
+
+    return parts;
+  }
+
+  function updateCount() {
+    setStatus(summaryParts());
+  }
+
+  function showPlaceholders() {
+    listEl.replaceChildren();
+    for (let i = 0; i < 3; i++) {
+      const row = document.createElement('div');
+      row.className = 'placeholder';
+      const num = document.createElement('span');
+      const body = document.createElement('span');
+      const bar = document.createElement('span');
+      bar.className = 'bar';
+      const shortBar = document.createElement('span');
+      shortBar.className = 'bar short';
+      body.append(bar, shortBar);
+      row.append(num, body);
+      listEl.append(row);
+    }
+  }
+
+  async function load() {
+    if (busy) return;
+    setBusy(true);
+    if (!entries.length) showPlaceholders();
+    setStatus(['indexing…']);
+
+    try {
+      const list = await discover();
+      entries = list;
+      writeCache(list);
+      render();
+      updateCount();
+    } catch (error) {
+      const cache = readCache();
+      if (cache) {
+        entries = cache.entries;
+        render();
+        updateCount();
+        setStatus(['offline — showing saved copy'], true);
+      } else {
+        entries = FALLBACK.map((entry) => Object.assign({ description: '' }, entry));
+        render();
+        setStatus(['offline — showing local list'], true);
+      }
+    } finally {
+      setBusy(false);
+      listEl.setAttribute('aria-busy', 'false');
+    }
+  }
+
+  filter.addEventListener('input', () => {
+    query = filter.value;
+    if (!entries.length) return;
+    render();
+    updateCount();
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === '/' && document.activeElement !== filter) {
+      event.preventDefault();
+      filter.focus();
+    } else if (event.key === 'Escape' && document.activeElement === filter) {
+      filter.value = '';
+      filter.dispatchEvent(new Event('input'));
+      filter.blur();
+    }
+  });
+
+  reload.addEventListener('click', () => {
+    if (busy) return;
+    load();
+  });
+
+  // Paint from cache immediately; revalidate when stale.
+  const cache = readCache();
+  if (cache) {
+    entries = cache.entries;
+    render();
+    updateCount();
+    if (Date.now() - cache.ts > CACHE_TTL) load();
+  } else {
+    load();
+  }
+})();
+</script>
+</body>
+</html>
